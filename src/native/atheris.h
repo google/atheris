@@ -41,7 +41,7 @@ std::vector<std::string> Setup(
 
 void Fuzz();
 
-py::handle _trace_cmp(py::handle left, py::handle right, int opid, uint64_t idx,
+py::object _trace_cmp(py::handle left, py::handle right, int opid, uint64_t idx,
                       bool left_is_const);
 int _reserve_counter();
 void _trace_branch(uint64_t idx);

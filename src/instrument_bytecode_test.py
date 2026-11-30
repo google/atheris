@@ -4,6 +4,7 @@ import sys
 import types
 import unittest
 from unittest import mock
+import weakref
 
 # Mock the native extension, since it's not available in this test.
 # This needs to be done before importing atheris.
@@ -25,6 +26,32 @@ class InstrumentBytecodeTest(mockutils.MockLibFuzzerMixin, unittest.TestCase):
   def tearDown(self):
     atheris._trace_cmp = self.original_trace_cmp
     super(InstrumentBytecodeTest, self).tearDown()
+
+  def test_instrumented_comparison_result_is_freed(self):
+    class Result:
+      pass
+
+    class Compared:
+
+      def __eq__(self, other):
+        return Result()
+
+      __hash__ = object.__hash__
+
+    def compare(a, b):
+      return a == b
+
+    patched_code = instrument_bytecode.patch_code(
+        compare.__code__, trace_dataflow=True
+    )
+    mockutils.UpdateCounterArrays()
+    patched_function = types.FunctionType(patched_code, globals())
+
+    result = patched_function(Compared(), 1)
+    self.assertIsInstance(result, Result)
+    ref = weakref.ref(result)
+    del result
+    self.assertIsNone(ref())
 
   def test_instrument_simple_function_no_dataflow(self):
     def simple_function(a, b):

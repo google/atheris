@@ -75,7 +75,7 @@ void prefuzz_trace_branch(uint64_t idx) {
 }
 
 NO_SANITIZE
-py::handle prefuzz_trace_cmp(py::handle left, py::handle right, int opid,
+py::object prefuzz_trace_cmp(py::handle left, py::handle right, int opid,
                              uint64_t idx, bool left_is_const) {
 #if PY_MAJOR_VERSION == 3 && PY_MINOR_VERSION == 12
   opid >>= 4;
@@ -89,7 +89,8 @@ py::handle prefuzz_trace_cmp(py::handle left, py::handle right, int opid,
   if (ret == nullptr) {
     throw py::error_already_set();
   } else {
-    return ret;
+    // A new reference: returned as a py::handle, pybind11 would add another.
+    return py::reinterpret_steal<py::object>(ret);
   }
 }
 
