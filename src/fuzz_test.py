@@ -18,6 +18,7 @@ import re
 import sys
 import time
 import unittest
+import weakref
 import zlib
 
 import atheris
@@ -43,6 +44,28 @@ def many_branches(data):
     return
 
   raise RuntimeError("Many branches")
+
+
+class _CompareResult:
+  pass
+
+
+class _Compared:
+
+  def __eq__(self, other):
+    return _CompareResult()
+
+  __hash__ = object.__hash__
+
+
+@atheris.instrument_func
+def compare_result_freed(data):
+  result = _Compared() == data
+  ref = weakref.ref(result)
+  del result
+  if ref() is None:
+    raise RuntimeError("Comparison result freed")
+  raise RuntimeError("Comparison result leaked")
 
 
 @atheris.instrument_func
@@ -339,6 +362,12 @@ class IntegrationTests(unittest.TestCase):
         raise_with_surrogates,
         args=["-atheris_runs=1"],
         expected_output=b"abc \\ud927 def")
+
+  def testComparisonResultFreed(self):
+    fuzz_test_lib.run_fuzztest(
+        compare_result_freed,
+        args=["-atheris_runs=1"],
+        expected_output=b"Comparison result freed")
 
   def testRunsOutCount(self):
     fuzz_test_lib.run_fuzztest(

@@ -128,7 +128,7 @@ NO_SANITIZE
 void _trace_branch(uint64_t idx) { IncrementCounter(idx); }
 
 NO_SANITIZE
-py::handle _trace_cmp(py::handle left, py::handle right, int opid, uint64_t idx,
+py::object _trace_cmp(py::handle left, py::handle right, int opid, uint64_t idx,
                       bool left_is_const) {
   // Give `idx` as a fake pc.
   PyObject* ret = TraceCompareOp(reinterpret_cast<void*>(idx), left.ptr(),
@@ -137,7 +137,8 @@ py::handle _trace_cmp(py::handle left, py::handle right, int opid, uint64_t idx,
   if (ret == nullptr) {
     throw py::error_already_set();
   } else {
-    return ret;
+    // A new reference: returned as a py::handle, pybind11 would add another.
+    return py::reinterpret_steal<py::object>(ret);
   }
 }
 
